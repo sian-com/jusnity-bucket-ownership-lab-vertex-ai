@@ -1,0 +1,56 @@
+name: jusnity-bucket-ownership-lab
+
+services:
+  # 架空のオブジェクトストレージ（クラウド事業者が提供する側。演習の修正対象ではない）
+  storage:
+    build: ./app
+    command: ["uvicorn", "storage:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]
+    environment:
+      LAB_PROJECT_A_TOKEN: ${LAB_PROJECT_A_TOKEN:-lab-project-a-demo-token}
+      LAB_PROJECT_B_TOKEN: ${LAB_PROJECT_B_TOKEN:-lab-project-b-demo-token}
+      LAB_PROJECT_L_TOKEN: ${LAB_PROJECT_L_TOKEN:-lab-project-l-demo-token}
+      LAB_SERVING_TOKEN: ${LAB_SERVING_TOKEN:-lab-serving-demo-token}
+    volumes:
+      - storage-data:/data
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    ports:
+      - "127.0.0.1:${LAB_STORAGE_PORT:-58041}:8000"
+
+  # モデルの登録と配信
+  serving:
+    build: ./app
+    command: ["uvicorn", "serving:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]
+    environment:
+      STORAGE_URL: http://storage:8000
+      LAB_PROJECT_A_TOKEN: ${LAB_PROJECT_A_TOKEN:-lab-project-a-demo-token}
+      LAB_PROJECT_B_TOKEN: ${LAB_PROJECT_B_TOKEN:-lab-project-b-demo-token}
+      LAB_PROJECT_L_TOKEN: ${LAB_PROJECT_L_TOKEN:-lab-project-l-demo-token}
+      LAB_SERVING_TOKEN: ${LAB_SERVING_TOKEN:-lab-serving-demo-token}
+    volumes:
+      - serving-data:/data
+    depends_on: [storage]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    ports:
+      - "127.0.0.1:${LAB_SERVING_PORT:-58042}:8000"
+
+  # 開発者がアップロード用 SDK（app/sdk.py）を使う作業環境
+  workbench:
+    build: ./app
+    command: ["uvicorn", "workbench:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]
+    environment:
+      STORAGE_URL: http://storage:8000
+      SERVING_URL: http://serving:8000
+      LAB_PROJECT_A_TOKEN: ${LAB_PROJECT_A_TOKEN:-lab-project-a-demo-token}
+      LAB_PROJECT_B_TOKEN: ${LAB_PROJECT_B_TOKEN:-lab-project-b-demo-token}
+      LAB_PROJECT_L_TOKEN: ${LAB_PROJECT_L_TOKEN:-lab-project-l-demo-token}
+    depends_on: [storage, serving]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    ports:
+      - "127.0.0.1:${LAB_PORT:-58040}:8000"
+
+volumes:
+  storage-data: {}
+  serving-data: {}
