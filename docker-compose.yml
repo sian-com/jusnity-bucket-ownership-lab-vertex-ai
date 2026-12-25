@@ -1,4 +1,4 @@
-name: jusnity-bucket-ownership-lab
+name: jusnity-bucket-ownership-lab-main
 
 services:
   # 架空のオブジェクトストレージ（クラウド事業者が提供する側。演習の修正対象ではない）
